@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SOLITON // ESP32 Wi-Fi Recon Radar</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body class="state-clear">
+  <div class="crt-overlay" aria-hidden="true"></div>
+
+  <!-- TOP TACTICAL HUD BAR -->
+  <header class="hud-header">
+    <div class="hud-brand">
+      <div class="brand-badge">SOLITON // R6</div>
+      <div class="brand-titles">
+        <h1>WI-FI THREAT RECON RADAR</h1>
+        <span class="brand-sub">ESP32 PROMISCUOUS 802.11 AUDIT SYSTEM</span>
+      </div>
+      <div id="alertBanner" class="alert-banner alert-clear">
+        <span class="alert-dot"></span>
+        <span id="alertStateLabel">CLEAR</span>
+      </div>
+    </div>
+
+    <div class="hud-metrics">
+      <div class="metric-box">
+        <span class="metric-label">APs</span>
+        <span id="metricAps" class="metric-val">0</span>
+      </div>
+      <div class="metric-box metric-danger">
+        <span class="metric-label">ALTO RISCHIO</span>
+        <span id="metricHigh" class="metric-val">0</span>
+      </div>
+      <div class="metric-box metric-alarm">
+        <span class="metric-label">EVIL TWIN</span>
+        <span id="metricTwins" class="metric-val">0</span>
+      </div>
+      <div class="metric-box metric-cyan">
+        <span class="metric-label">PROBES</span>
+        <span id="metricDevices" class="metric-val">0</span>
+      </div>
+      <div class="metric-box">
+        <span class="metric-label">CH HOP</span>
+        <span id="metricChannel" class="metric-val">01/13</span>
+      </div>
+      <div class="metric-box">
+        <span class="metric-label">PKT / 5s</span>
+        <span id="metricPackets" class="metric-val">0</span>
+      </div>
+    </div>
+
+    <div class="hud-controls">
+      <div class="source-group">
+        <select id="portSelect" class="hud-select" title="Porta COM"></select>
+        <button id="applyModeBtn" class="hud-btn hud-btn-primary">CONNETTI</button>
+      </div>
+
+      <button id="btnAudio" class="hud-btn" title="Attiva/Disattiva audio sonar">AUDIO: OFF</button>
+      <a href="/api/export" class="hud-btn" title="Esporta report JSON">EXPORT</a>
+    </div>
+  </header>
+
+  <!-- STATUS SUB-BAR -->
+  <div class="hud-subbar">
+    <div class="subbar-left">
+      <span class="pill" id="connStatusPill">LINK: INIT</span>
+      <span class="pill" id="serialStatusPill">SOURCE: DISCONNECTED</span>
+      <span class="pill" id="telegramStatusPill">TELEGRAM: OFF</span>
+    </div>
+    <div class="subbar-right">
+      <span id="serialErrorText" class="error-text"></span>
+      <span class="clock-text" id="hudClock">--:--:--</span>
+    </div>
+  </div>
+
+  <!-- MAIN 3-COLUMN TACTICAL WORKSPACE -->
+  <main class="hud-main">
+    <!-- LEFT: TARGET LIST & EVIL TWIN MONITOR -->
+    <aside class="panel panel-left">
+      <div id="evilTwinBox" class="evil-twin-box hidden">
+        <div class="panel-section-title">
+          <span>[!] MONITOR EVIL TWIN / MULTI-AP</span>
+        </div>
+        <div id="evilTwinList" class="evil-twin-list"></div>
+      </div>
+
+      <div class="tabs-bar">
+        <button class="tab-btn active" data-tab="aps">ACCESS POINTS</button>
+        <button class="tab-btn" data-tab="devices">PROBES</button>
+        <button class="tab-btn" data-tab="events">LOG</button>
+      </div>
+
+      <div class="filter-bar" id="filterBar">
+        <input id="searchInput" type="text" class="hud-input" placeholder="Filtra SSID, MAC, Vendor, Auth..." />
+        <div class="risk-pills" id="riskFilterPills">
+          <button class="filter-pill active" data-risk="ALL">ALL</button>
+          <button class="filter-pill pill-high" data-risk="ALTO">ALTO</button>
+          <button class="filter-pill pill-med" data-risk="MEDIO">MEDIO</button>
+          <button class="filter-pill pill-low" data-risk="BASSO">BASSO</button>
+        </div>
+      </div>
+
+      <div id="tabAps" class="tab-content active">
+        <div id="apList" class="target-list"></div>
+      </div>
+      <div id="tabDevices" class="tab-content">
+        <div id="deviceList" class="target-list"></div>
+      </div>
+      <div id="tabEvents" class="tab-content">
+        <div id="eventList" class="event-list"></div>
+      </div>
+    </aside>
+
+    <!-- CENTER: SOLITON INTERACTIVE RADAR CANVAS -->
+    <section class="radar-stage">
+      <div class="radar-frame">
+        <div class="corner-bracket tl"></div>
+        <div class="corner-bracket tr"></div>
+        <div class="corner-bracket bl"></div>
+        <div class="corner-bracket br"></div>
+
+        <div class="radar-hud-overlay-top">
+          <span id="radarModeReadout">MODE: CH SECTORS (1–13)</span>
+          <span id="radarRangeReadout">MIN RSSI: -95 dBm</span>
+        </div>
+
+        <canvas id="radarCanvas"></canvas>
+        <div id="espOverlay" class="esp-overlay">
+          <strong>ESP32 NON CONNESSO</strong>
+          <span>Collega l'ESP32 via USB e seleziona la porta COM per avviare il radar.</span>
+        </div>
+        <div id="radarTooltip" class="radar-tooltip hidden"></div>
+
+        <div class="radar-legend">
+          <span><i class="dot dot-low"></i> BASSO (0-3)</span>
+          <span><i class="dot dot-med"></i> MEDIO (4-6)</span>
+          <span><i class="dot dot-high"></i> ALTO (7-10)</span>
+          <span><i class="dot dot-twin"></i> EVIL TWIN</span>
+          <span><i class="dot dot-dev"></i> CLIENT PROBE</span>
+          <span><i class="dot dot-rand"></i> MAC RANDOM</span>
+        </div>
+      </div>
+
+      <div class="radar-toolbar">
+        <div class="toolbar-group">
+          <span class="toolbar-label">MAPPA:</span>
+          <button id="btnLayoutChannel" class="tool-btn active">CH SECTORS</button>
+          <button id="btnLayoutTopology" class="tool-btn">TOPOLOGY</button>
+        </div>
+
+        <div class="toolbar-group">
+          <span class="toolbar-label">LAYER:</span>
+          <button id="toggleAps" class="tool-btn active">APs</button>
+          <button id="toggleDevices" class="tool-btn active">PROBES</button>
+          <button id="toggleLabels" class="tool-btn active">LABELS</button>
+          <button id="toggleLinks" class="tool-btn active">TWIN LINKS</button>
+          <button id="togglePinPos" class="tool-btn" title="Blocca le coordinate dei blip sul radar (dati live invariati)">PIN POS</button>
+        </div>
+
+        <div class="toolbar-group range-group">
+          <label for="rssiRange" class="toolbar-label">RANGE:</label>
+          <input id="rssiRange" type="range" min="-95" max="-45" step="5" value="-95" />
+          <span id="rssiRangeVal" class="range-val">-95 dBm</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- RIGHT: TARGET INSPECTOR & SPECTRUM -->
+    <aside class="panel panel-right">
+      <div class="panel-header-bar">
+        <span>TARGET INSPECTOR</span>
+        <button id="clearLockBtn" class="hud-btn-mini hidden">UNLOCK</button>
+      </div>
+
+      <div id="inspectorEmpty" class="inspector-empty">
+        <div class="reticle-icon">◎</div>
+        <p>NESSUN BERSAGLIO AGGANCIATO</p>
+        <span>Clicca un blip sul radar o un elemento nella lista per attivare il Target Lock e analizzare cifratura, breakdown punteggio e storico RSSI.</span>
+      </div>
+
+      <div id="inspectorContent" class="inspector-content hidden"></div>
+
+      <div class="spectrum-section">
+        <div class="panel-header-bar">
+          <span>SPETTRO CANALI 2.4 GHz (CH 1–13)</span>
+          <span id="activeChBadge" class="ch-badge">CH 01</span>
+        </div>
+        <canvas id="spectrumCanvas" width="320" height="120"></canvas>
+      </div>
+    </aside>
+  </main>
+
+  <script src="/static/radar.js"></script>
+</body>
+</html>
