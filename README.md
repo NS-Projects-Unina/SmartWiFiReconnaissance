@@ -23,10 +23,11 @@ Piattaforma di Network Audit e Wi-Fi Reconnaissance su hardware embedded ESP32/E
 
 ```
 Progetto Network Security/
-├── Funzionamento dashboard 1.mkv          # Demo video della dashboard radar
-├── Funzionamento dashboard 2.mkv          # Demo video della dashboard radar
-├── Smart Wi-Fi Threat Audit & Reconnaissance....docx   # Relazione di progetto
-├── Smart Wi-Fi Threat Audit & Reconnaissance....pptx   # Slide per l'esposizione
+├── Smart Wi-Fi Threat Audit & Reconnaissance Platform.docx   # Relazione di progetto
+├── Smart Wi-Fi Threat Audit & Reconnaissance Platform.pdf   # Relazione di progetto in formato .pdf
+├── Presentazione Smart Wi-Fi.pptx   # Slide per l'esposizione
+├── Presentazione Smart Wi-Fi.pdf   # Slide per l'esposizione in formato .pdf
+├── /Media   # Foto e video dell'esecuzione
 │
 ├── ESP8266_Wi-Fi_Bucabile/                # Target Simulator — AP di test configurabile
 │   └── src/
