@@ -71,7 +71,7 @@ const unsigned long INTERVALLO_EVIL_TWIN_MS = 8000;
     a cui un client possa connettersi davvero). Con false torna la rotazione
     normale usata per la demo dello scoring.
 */
-const bool MODALITA_FISSA = false;
+const bool MODALITA_FISSA = true;
 const int INDICE_RETE_FISSA = 1; // 1 = Rete_Bucabile_Vecchia (WPA1)
 
 

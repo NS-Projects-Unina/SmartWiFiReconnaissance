@@ -65,6 +65,26 @@ bool contiene_eapol(uint8_t *payload, int len) {
 }
 
 
+/*  Calcola la vera lunghezza del Beacon scorrendo i suoi tag,
+    invece di fidarsi del campo "len" fornito dall'hardware: l'SDK a volte
+    riporta qualche byte di padding in eccesso oltre la fine logica del frame,
+    che farebbe apparire il pacchetto come "malformato" quando poi viene
+    aperto con Wireshark (un tag fantasma letto oltre la fine reale).
+    Restituisce la posizione subito dopo l'ultimo tag valido.
+*/
+int calcola_lunghezza_vera_beacon(uint8_t *payload, int len) {
+  int pos = 36; // subito dopo la parte fissa del Beacon
+  while (pos + 2 <= len) {
+    uint8_t tag_len = payload[pos + 1];
+    // Se il tag dichiarato sforerebbe la lunghezza disponibile, ci si
+    // ferma qui: non è un tag valido, quindi pos è già la vera fine.
+    if (pos + 2 + tag_len > len) break;
+    pos += 2 + tag_len; // passa al tag successivo
+  }
+  return pos; // lunghezza "vera" del Beacon, tag inclusi
+}
+
+
 
 /*  Callback registrata presso lo stack Wi-Fi: viene invocata automaticamente ogni
     volta che l'antenna riceve un pacchetto sul canale in ascolto (IRAM_ATTR la
@@ -102,7 +122,9 @@ void IRAM_ATTR promiscuous_rx_cb(void *buf, wifi_promiscuous_pkt_type_t type) {
     // Il BSSID in un Beacon si trova sempre agli stessi byte 16-21
     if (memcmp(&payload[16], BSSID_BERSAGLIO, 6) == 0) {
       beacon_gia_catturato = true;
-      stampa_hex(payload, len);
+      
+      int len_vero = calcola_lunghezza_vera_beacon(payload, len);
+      stampa_hex(payload, len_vero);
     }
   }
 }

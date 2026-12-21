@@ -489,6 +489,9 @@ class ReconEngine:
                 if ssid not in self._active_evil_twins:
                     self._add_event("EVIL_TWIN", "ALERT", f"{ssid}: {verdetto}", lista[0]["bssid"])
                 self.telegram.notify_evil_twin(ssid, verdetto)
+            else:
+                self.telegram.notify_evil_twin(ssid, verdetto)
+
 
             risultati.append({
                 "ssid": ssid,

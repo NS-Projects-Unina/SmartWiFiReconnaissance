@@ -11,6 +11,9 @@ NOME_FILE_OUTPUT = "handshake_catturato.cap"
 
 
 
+
+
+
 def main():
     print("--- Script avviato ---")
     print(f"Provo ad aprire la porta: {PORTA_SERIALE}")
@@ -70,14 +73,22 @@ def main():
                     continue
 
 
+        
+
                 try:
-                    # Scapy interpreta questi byte grezzi come un vero frame 802.11: la funzione
-                    # Dot11(dati_grezzi) fa il parsing dei byte secondo la struttura dello standard 802.11.
                     pacchetto = Dot11(dati_grezzi)
+                    
+                    # Verifica di integrità aggiuntiva: se Scapy non riesce a "spiegare" tutti
+                    # i byte con i layer riconosciuti, la lunghezza ricostruita differisce
+                    # da quella originale -> probabile perdita di byte durante la seriale.
+                    if len(bytes(pacchetto)) != len(dati_grezzi):
+                        print("  [scartato] lunghezza incoerente, pacchetto probabilmente corrotto")
+                        continue
+                    
                     pacchetti_raccolti.append(pacchetto)
                     print(f"  [{len(pacchetti_raccolti)}] pacchetto EAPOL ricevuto e salvato in memoria")
+                
                 except Exception as e:
-                    # Un singolo pacchetto corrotto/troncato non deve far crashare tutto lo script: si scarta e si va avanti.
                     print(f"  [scartato] errore nel parsing del pacchetto: {e}")
                     continue
 
